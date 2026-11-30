@@ -3,327 +3,258 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nova Search</title>
 
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: #10141f;
-  color: white;
-  font-family: Arial, sans-serif;
-}
-
-header {
-  padding: 22px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.logo {
-  font-size: 28px;
-  font-weight: bold;
-  color: #70a5ff;
-}
-
-.logo span { color: white; }
-
-.header-links a {
-  color: #ddd;
-  margin-left: 15px;
-  text-decoration: none;
-}
-
-main {
-  text-align: center;
-  padding: 90px 15px 30px;
-}
-
-h1 {
-  font-size: clamp(42px, 8vw, 65px);
-  margin-bottom: 12px;
-}
-
-h1 span { color: #70a5ff; }
-
-.subtitle {
-  color: #9ba6bd;
-  margin-bottom: 35px;
-}
-
-.search {
-  display: flex;
-  max-width: 680px;
-  margin: auto;
-  background: #20283a;
-  border: 1px solid #34415b;
-  border-radius: 35px;
-  padding: 7px 12px 7px 22px;
-}
-
-.search input {
-  background: transparent;
-  border: none;
-  outline: none;
-  color: white;
-  flex: 1;
-  min-width: 0;
-  font-size: 17px;
-}
-
-.search button {
-  background: #4d83ed;
-  border: none;
-  color: white;
-  border-radius: 25px;
-  padding: 12px 22px;
-  cursor: pointer;
-}
-
-.tabs {
-  margin: 25px auto;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.tabs button {
-  background: #20283a;
-  color: white;
-  border: 1px solid #34415b;
-  border-radius: 20px;
-  padding: 10px 20px;
-  cursor: pointer;
-}
-
-.tabs button.active,
-.tabs button:hover {
-  background: #4d83ed;
-}
-
-#results {
-  display: none;
-  max-width: 900px;
-  margin: 30px auto;
-  padding: 15px;
-  text-align: left;
-}
-
-.results-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-#browser {
-  width: 100%;
-  height: 75vh;
-  border: 1px solid #34415b;
-  border-radius: 12px;
-  background: white;
-  display: none;
-}
-
-.result-message {
-  color: #aebbd2;
-  line-height: 1.6;
-}
-
-footer {
-  text-align: center;
-  padding: 30px;
-  color: #78849c;
-  font-size: 13px;
-}
-
-.quick-links {
-  display: flex;
-  justify-content: center;
-  gap: 15px;
-  flex-wrap: wrap;
-  margin-top: 35px;
-}
-
-.quick-links a {
-  color: #9bbcff;
-  text-decoration: none;
-  background: #20283a;
-  padding: 13px 20px;
-  border-radius: 12px;
-}
-
-#back {
-  background: #34415b;
-  border: none;
-  color: white;
-  padding: 10px 18px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-@media(max-width: 600px) {
-  main { padding-top: 55px; }
-  .search button { padding: 10px 14px; }
-}
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:white;font-family:Arial,sans-serif}
+header{height:65px;background:#182134;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.logo{font-size:25px;font-weight:bold;color:#71a5ff}
+.logo span{color:white}
+button{cursor:pointer;border:0;border-radius:9px;padding:11px 17px;background:#477ff0;color:white}
+button:hover{filter:brightness(1.15)}
+#home{text-align:center;padding:85px 15px}
+h1{font-size:clamp(45px,8vw,70px);margin:15px}
+h1 span{color:#71a5ff}
+.subtitle{color:#aab5c9}
+.search{max-width:680px;margin:30px auto;display:flex;background:#202b40;border:1px solid #3d4d6b;border-radius:35px;padding:7px}
+.search input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:white;font-size:17px;padding:10px}
+.tabs,.apps{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:25px auto}
+.tabs button,.apps button{background:#202b40;border:1px solid #3d4d6b}
+.tabs button.active{background:#477ff0}
+#results{display:none;max-width:900px;margin:25px auto;padding:15px}
+.result{padding:17px 0;border-bottom:1px solid #34415b}
+.result a{font-size:19px;color:#8db5ff;text-decoration:none}
+.result a:hover{text-decoration:underline}
+.result p{color:#bdc7d8;line-height:1.5}
+.result small{color:#7fc69a;display:block;margin-bottom:7px;overflow-wrap:anywhere}
+#browserPage{display:none}
+.toolbar{background:#182134;padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toolbar button{background:#34435e}
+#address{flex:1;min-width:130px;padding:12px;border-radius:8px;border:1px solid #3d4d6b;background:#202b40;color:white}
+#frame{width:100%;height:calc(100vh - 125px);border:0;background:white}
+#notice{padding:15px;color:#bdc7d8;font-size:14px}
+#notice a{color:#8db5ff}
+.empty{color:#aab5c9;text-align:center;padding:30px}
+footer{text-align:center;color:#8290a9;padding:30px}
 </style>
 </head>
 
 <body>
 
 <header>
-  <div class="logo">Nova<span>Search</span></div>
-  <div class="header-links">
-    <a href="https://www.youtube.com/">YouTube</a>
-    <a href="https://www.wikipedia.org/">Wikipedia</a>
-  </div>
+ <div class="logo">Nova<span>Search</span></div>
+ <button onclick="goHome()">⌂ Home</button>
 </header>
 
-<main id="home">
+<section id="home">
+ <h1>Nova<span>Search</span></h1>
+ <p class="subtitle">Your internet. Your search engine.</p>
 
-  <h1>Nova<span>Search</span></h1>
-  <div class="subtitle">Explore the internet your way.</div>
+ <form class="search" id="searchForm">
+  <input id="query" placeholder="Search anything..." required>
+  <button type="submit">Search</button>
+ </form>
 
-  <form class="search" id="searchForm">
-    <input id="query" placeholder="Search anything..." required>
-    <button type="submit">Search</button>
-  </form>
+ <div class="tabs">
+  <button class="active" data-type="web">Web</button>
+  <button data-type="images">Images</button>
+  <button data-type="videos">Videos</button>
+  <button data-type="news">News</button>
+ </div>
 
-  <div class="tabs">
-    <button class="active" data-type="web">Web</button>
-    <button data-type="images">Images</button>
-    <button data-type="videos">Videos</button>
-    <button data-type="news">News</button>
-    <button data-type="maps">Maps</button>
-  </div>
-
-  <div class="quick-links">
-    <a href="https://www.youtube.com/">YouTube</a>
-    <a href="https://www.google.com/maps/">Maps</a>
-    <a href="https://mail.google.com/">Email</a>
-    <a href="https://www.wikipedia.org/">Wikipedia</a>
-  </div>
-
-</main>
-
-<section id="results">
-
-  <div class="results-header">
-    <h2 id="resultTitle">Search Results</h2>
-    <button id="back">← Home</button>
-  </div>
-
-  <p class="result-message" id="message"></p>
-
-  <iframe
-    id="browser"
-    title="Nova Search Results"
-    referrerpolicy="no-referrer"
-    sandbox="allow-forms allow-scripts allow-same-origin allow-popups-to-escape-sandbox">
-  </iframe>
-
+ <h3>Explore Apps</h3>
+ <div class="apps">
+  <button onclick="openApp('https://www.youtube.com/')">YouTube</button>
+  <button onclick="openApp('https://www.wikipedia.org/')">Wikipedia</button>
+  <button onclick="openApp('https://www.google.com/maps/')">Maps</button>
+  <button onclick="openApp('https://www.reddit.com/')">Reddit</button>
+  <button onclick="openApp('https://www.twitch.tv/')">Twitch</button>
+  <button onclick="openApp('https://www.spotify.com/')">Spotify</button>
+  <button onclick="openApp('https://www.roblox.com/')">Roblox</button>
+  <button onclick="openApp('https://github.com/')">GitHub</button>
+ </div>
 </section>
 
-<footer>
-  Nova Search © 2026
-</footer>
+<section id="results">
+ <button onclick="goHome()">← Home</button>
+ <h2 id="resultHeading">Search Results</h2>
+ <div id="resultList"></div>
+</section>
+
+<section id="browserPage">
+ <div class="toolbar">
+  <button onclick="goBack()">←</button>
+  <button onclick="goForward()">→</button>
+  <button onclick="goHome()">⌂</button>
+  <button onclick="refreshPage()">↻</button>
+  <input id="address" placeholder="Enter website address">
+  <button onclick="navigate()">Go</button>
+ </div>
+
+ <div id="notice">
+  Some websites restrict embedding. If a site refuses to load,
+  you can open it in this same tab.
+  <a href="#" id="sameTabLink">Open in this tab</a>
+ </div>
+
+ <iframe id="frame"
+  title="Nova Browser"
+  sandbox="allow-forms allow-scripts allow-same-origin allow-downloads allow-presentation"
+  allow="fullscreen; autoplay; encrypted-media; picture-in-picture">
+ </iframe>
+</section>
+
+<footer>Nova Search © 2026</footer>
 
 <script>
-const form = document.getElementById("searchForm");
-const query = document.getElementById("query");
-const home = document.getElementById("home");
-const results = document.getElementById("results");
-const browser = document.getElementById("browser");
-const message = document.getElementById("message");
-const resultTitle = document.getElementById("resultTitle");
+let type="web";
+let historyList=[];
+let historyIndex=-1;
+let currentURL="";
 
-let currentType = "web";
+const home=document.getElementById("home");
+const results=document.getElementById("results");
+const browserPage=document.getElementById("browserPage");
+const frame=document.getElementById("frame");
+const address=document.getElementById("address");
+const notice=document.getElementById("notice");
 
-document.querySelectorAll(".tabs button").forEach(button => {
-  button.addEventListener("click", () => {
-    document.querySelectorAll(".tabs button").forEach(b =>
-      b.classList.remove("active")
-    );
-
-    button.classList.add("active");
-    currentType = button.dataset.type;
-  });
+document.querySelectorAll(".tabs button").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  type=button.dataset.type;
+ });
 });
 
-function search() {
-  const text = query.value.trim();
-  if (!text) return;
+document.getElementById("searchForm").addEventListener("submit",async e=>{
+ e.preventDefault();
 
-  const encoded = encodeURIComponent(text);
+ const q=document.getElementById("query").value.trim();
+ if(!q)return;
 
-  const destinations = {
-    web: "https://html.duckduckgo.com/html/?q=" + encoded,
-    images: "https://duckduckgo.com/?q=" + encoded + "&iax=images&ia=images",
-    videos: "https://duckduckgo.com/?q=" + encoded + "&iax=videos&ia=videos",
-    news: "https://duckduckgo.com/?q=" + encoded + "&iar=news&ia=news",
-    maps: "https://www.openstreetmap.org/search?query=" + encoded
-  };
+ home.style.display="none";
+ browserPage.style.display="none";
+ results.style.display="block";
 
-  home.style.display = "none";
-  results.style.display = "block";
+ const list=document.getElementById("resultList");
+ document.getElementById("resultHeading").textContent=
+  type.charAt(0).toUpperCase()+type.slice(1)+" results for "+q;
 
-  resultTitle.textContent =
-    currentType.charAt(0).toUpperCase() +
-    currentType.slice(1) + " Results";
+ list.innerHTML='<div class="empty">Searching the internet...</div>';
 
-  message.textContent =
-    "Searching for: " + text +
-    ". If the provider blocks embedding, use the open-search link below.";
+ try{
+  const response=await fetch(
+   "/api/search?q="+encodeURIComponent(q)+"&type="+type
+  );
 
-  browser.style.display = "block";
-  browser.src = destinations[currentType];
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Search failed");
 
-  let oldLink = document.getElementById("fallback");
-  if (oldLink) oldLink.remove();
+  list.innerHTML="";
 
-  const link = document.createElement("a");
-  link.id = "fallback";
-  link.href = destinations[currentType];
-  link.textContent = "Open search results in this tab";
-  link.style.cssText =
-    "display:inline-block;margin:15px 0;color:#9bbcff";
+  if(!data.results.length){
+   list.innerHTML='<div class="empty">No results found. Try another search.</div>';
+   return;
+  }
 
-  link.addEventListener("click", function(e) {
+  data.results.forEach(item=>{
+   const card=document.createElement("div");
+   card.className="result";
+
+   const link=document.createElement("a");
+   link.href="#";
+   link.textContent=item.title;
+   link.addEventListener("click",e=>{
     e.preventDefault();
-    window.location.href = link.href;
+    openApp(item.url);
+   });
+
+   const url=document.createElement("small");
+   url.textContent=item.url;
+
+   const description=document.createElement("p");
+   description.textContent=item.snippet;
+
+   card.append(url,link,description);
+   list.appendChild(card);
   });
 
-  message.after(link);
+ }catch(error){
+  list.innerHTML='<div class="empty"></div>';
+  list.querySelector(".empty").textContent=error.message;
+ }
+});
 
-  history.pushState(
-    { page: "results" },
-    "",
-    "#search=" + encoded
-  );
+function openApp(url){
+ try{
+  const parsed=new URL(url);
+  if(!["https:","http:"].includes(parsed.protocol))return;
+  url=parsed.href;
+ }catch{return;}
+
+ home.style.display="none";
+ results.style.display="none";
+ browserPage.style.display="block";
+
+ historyList=historyList.slice(0,historyIndex+1);
+ historyList.push(url);
+ historyIndex++;
+
+ loadFrame(url);
 }
 
-form.addEventListener("submit", e => {
+function loadFrame(url){
+ currentURL=url;
+ address.value=url;
+ frame.src=url;
+ document.getElementById("sameTabLink").onclick=e=>{
   e.preventDefault();
-  search();
+  window.location.assign(currentURL);
+ };
+}
+
+function navigate(){
+ let url=address.value.trim();
+ if(!url)return;
+ if(!/^https?:\/\//i.test(url))url="https://"+url;
+ openApp(url);
+}
+
+address.addEventListener("keydown",e=>{
+ if(e.key==="Enter")navigate();
 });
 
-document.getElementById("back").addEventListener("click", () => {
-  browser.src = "about:blank";
-  browser.style.display = "none";
-  results.style.display = "none";
-  home.style.display = "block";
-  history.pushState({page:"home"}, "", location.pathname);
-});
+function goBack(){
+ if(historyIndex>0){
+  historyIndex--;
+  loadFrame(historyList[historyIndex]);
+ }
+}
 
-window.addEventListener("popstate", () => {
-  browser.src = "about:blank";
-  results.style.display = "none";
-  home.style.display = "block";
+function goForward(){
+ if(historyIndex<historyList.length-1){
+  historyIndex++;
+  loadFrame(historyList[historyIndex]);
+ }
+}
+
+function refreshPage(){
+ frame.src=currentURL;
+}
+
+function goHome(){
+ frame.src="about:blank";
+ home.style.display="block";
+ results.style.display="none";
+ browserPage.style.display="none";
+}
+
+window.addEventListener("keydown",e=>{
+ if(e.altKey&&e.key==="ArrowLeft")goBack();
+ if(e.altKey&&e.key==="ArrowRight")goForward();
 });
 </script>
 
