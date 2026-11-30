@@ -1,0 +1,448 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Freedom Hub</title>
+<style>
+:root {
+  --bg:#080d18;
+  --panel:#111a2b;
+  --panel2:#18243a;
+  --text:#f3f6ff;
+  --muted:#9ba9c2;
+  --accent:#6c8cff;
+  --border:#263550;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;min-height:100vh
+}
+header{
+  height:65px;background:#0d1525;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 22px;position:sticky;top:0;z-index:10
+}
+.logo{font-size:22px;font-weight:900;color:#8da6ff}
+.logo span{color:white}
+button,input,textarea{font:inherit}
+button{
+  border:0;border-radius:10px;padding:11px 15px;
+  background:var(--accent);color:white;cursor:pointer;font-weight:bold
+}
+button:hover{filter:brightness(1.15)}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 65px)}
+aside{background:#0d1525;border-right:1px solid var(--border);padding:18px}
+.nav{
+  width:100%;text-align:left;background:transparent;color:var(--muted);
+  margin:4px 0;padding:13px
+}
+.nav.active,.nav:hover{background:var(--panel2);color:white}
+main{padding:25px;min-width:0}
+.page{display:none}
+.page.active{display:block}
+h1{margin-top:5px;font-size:30px}
+.muted{color:var(--muted)}
+.searchbox{
+  display:flex;gap:9px;max-width:850px;margin:25px 0
+}
+input,textarea{
+  background:#0d1729;color:white;border:1px solid var(--border);
+  border-radius:10px;padding:14px;outline:none;width:100%
+}
+input:focus,textarea:focus{border-color:var(--accent)}
+.searchbox input{font-size:17px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{background:var(--panel2);color:var(--muted)}
+.tab.active{background:var(--accent);color:white}
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:14px;margin-top:20px
+}
+.card{
+  background:var(--panel);border:1px solid var(--border);
+  padding:18px;border-radius:14px;min-height:100px;
+  cursor:pointer;transition:.15s
+}
+.card:hover{transform:translateY(-3px);border-color:var(--accent)}
+.card .emoji{font-size:27px;margin-bottom:10px}
+.card strong{display:block;margin-bottom:6px}
+.card small{color:var(--muted)}
+.viewer{
+  width:100%;height:65vh;border:1px solid var(--border);
+  border-radius:13px;background:white
+}
+.toolbar{display:flex;gap:8px;margin:15px 0}
+.toolbar input{flex:1}
+textarea{min-height:220px;resize:vertical}
+.item{
+  display:flex;justify-content:space-between;gap:10px;
+  padding:13px;background:var(--panel);border-radius:10px;
+  margin:9px 0
+}
+.item button{padding:6px 10px;background:#a83f50}
+.section{margin-top:28px}
+footer{color:var(--muted);font-size:12px;margin-top:30px}
+@media(max-width:700px){
+  .layout{grid-template-columns:1fr}
+  aside{display:flex;overflow-x:auto;padding:8px;border-right:0}
+  .nav{white-space:nowrap;width:auto}
+  main{padding:16px}
+  .searchbox{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">FREEDOM <span>HUB</span></div>
+  <div class="muted">Your digital dashboard</div>
+</header>
+
+<div class="layout">
+<aside>
+  <button class="nav active" data-page="home">⌂ Home</button>
+  <button class="nav" data-page="search">⌕ Search</button>
+  <button class="nav" data-page="apps">▦ Apps</button>
+  <button class="nav" data-page="games">🎮 Games</button>
+  <button class="nav" data-page="browser">🌐 Browser</button>
+  <button class="nav" data-page="notes">📝 Notes</button>
+  <button class="nav" data-page="tasks">✓ Tasks</button>
+  <button class="nav" data-page="calculator">＋ Calculator</button>
+</aside>
+
+<main>
+
+<!-- HOME -->
+<section id="home" class="page active">
+  <h1>Welcome to Freedom Hub</h1>
+  <p class="muted">Search the web, find apps, open websites, and organize your day.</p>
+
+  <div class="searchbox">
+    <input id="homeSearch" placeholder="Search anything on the internet..." />
+    <button onclick="search('homeSearch','web')">Search</button>
+  </div>
+
+  <h2>Quick Access</h2>
+  <div class="grid" id="homeApps"></div>
+
+  <div class="section">
+    <h2>Your Hub</h2>
+    <p class="muted">Use the sidebar to open your tools and shortcuts.</p>
+  </div>
+</section>
+
+<!-- SEARCH -->
+<section id="search" class="page">
+  <h1>Search</h1>
+  <p class="muted">Search the web using your preferred search provider.</p>
+
+  <div class="searchbox">
+    <input id="searchInput" placeholder="What are you looking for?" />
+    <button onclick="search('searchInput',currentSearch)">Search</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setSearch(this,'web')">Web</button>
+    <button class="tab" onclick="setSearch(this,'images')">Images</button>
+    <button class="tab" onclick="setSearch(this,'videos')">Videos</button>
+    <button class="tab" onclick="setSearch(this,'news')">News</button>
+  </div>
+  <div class="card">
+    <strong>Search tips</strong>
+    <small>Try searching for websites, games, apps, videos, or answers.</small>
+  </div>
+</section>
+
+<!-- APPS -->
+<section id="apps" class="page">
+  <h1>Apps</h1>
+  <p class="muted">Find popular websites and online apps.</p>
+  <input id="appSearch" placeholder="Find an app..." oninput="renderApps()" />
+  <div class="grid" id="appGrid"></div>
+</section>
+
+<!-- GAMES -->
+<section id="games" class="page">
+  <h1>Games</h1>
+  <p class="muted">Open online games and game platforms.</p>
+  <div class="grid" id="gameGrid"></div>
+</section>
+
+<!-- BROWSER -->
+<section id="browser" class="page">
+  <h1>Website Viewer</h1>
+  <p class="muted">Enter a website address to try opening it below.</p>
+  <div class="toolbar">
+    <input id="address" placeholder="https://example.com" />
+    <button onclick="openSite()">Go</button>
+    <button onclick="newTab()">New Tab</button>
+  </div>
+  <iframe class="viewer" id="viewer" title="Website viewer"
+    sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-downloads">
+  </iframe>
+  <p class="muted">Some websites block being displayed inside another website. If that happens, use the Open in New Tab button.</p>
+  <button onclick="openExternal()">Open in New Tab</button>
+</section>
+
+<!-- NOTES -->
+<section id="notes" class="page">
+  <h1>Notes</h1>
+  <p class="muted">Your notes are saved in this browser.</p>
+  <textarea id="notesText" placeholder="Write your notes here..."></textarea>
+  <p><button onclick="saveNotes()">Save Notes</button></p>
+  <small id="notesStatus" class="muted"></small>
+</section>
+
+<!-- TASKS -->
+<section id="tasks" class="page">
+  <h1>Tasks</h1>
+  <p class="muted">Keep track of what you need to do.</p>
+  <div class="toolbar">
+    <input id="taskInput" placeholder="Enter a task..." />
+    <button onclick="addTask()">Add</button>
+  </div>
+  <div id="taskList"></div>
+</section>
+
+<!-- CALCULATOR -->
+<section id="calculator" class="page">
+  <h1>Calculator</h1>
+  <p class="muted">Basic calculator.</p>
+  <div style="max-width:400px">
+    <input id="calcDisplay" placeholder="Enter a calculation..." />
+    <div class="grid">
+      <button onclick="calcAdd('7')">7</button>
+      <button onclick="calcAdd('8')">8</button>
+      <button onclick="calcAdd('9')">9</button>
+      <button onclick="calcAdd('/')">÷</button>
+      <button onclick="calcAdd('4')">4</button>
+      <button onclick="calcAdd('5')">5</button>
+      <button onclick="calcAdd('6')">6</button>
+      <button onclick="calcAdd('*')">×</button>
+      <button onclick="calcAdd('1')">1</button>
+      <button onclick="calcAdd('2')">2</button>
+      <button onclick="calcAdd('3')">3</button>
+      <button onclick="calcAdd('-')">−</button>
+      <button onclick="calcAdd('0')">0</button>
+      <button onclick="calcAdd('.')">.</button>
+      <button onclick="calculate()">=</button>
+      <button onclick="calcAdd('+')">+</button>
+      <button onclick="clearCalc()">Clear</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Freedom Hub · A personal web dashboard
+</footer>
+</main>
+</div>
+
+<script>
+const apps = [
+  ["Google","🔎","Search engine","https://google.com"],
+  ["YouTube","▶️","Videos","https://youtube.com"],
+  ["Roblox","🎮","Games","https://roblox.com"],
+  ["Fortnite","🪂","Game website","https://fortnite.com"],
+  ["Discord","💬","Chat","https://discord.com/app"],
+  ["Twitch","🟣","Live streams","https://twitch.tv"],
+  ["Spotify","🎵","Music","https://open.spotify.com"],
+  ["Netflix","🍿","Movies and TV","https://netflix.com"],
+  ["Wikipedia","📚","Encyclopedia","https://wikipedia.org"],
+  ["Reddit","🤖","Communities","https://reddit.com"],
+  ["Canva","🎨","Design","https://canva.com"],
+  ["Scratch","🐱","Coding and games","https://scratch.mit.edu"],
+  ["GitHub","💻","Code projects","https://github.com"],
+  ["Minecraft","⛏️","Game website","https://minecraft.net"],
+  ["Epic Games","🎯","Game store","https://store.epicgames.com"],
+  ["Coolmath Games","🧩","Online games","https://coolmathgames.com"]
+];
+
+const games = [
+  ["Roblox","🎮","https://roblox.com"],
+  ["CrazyGames","🕹️","https://crazygames.com"],
+  ["Poki","🎯","https://poki.com"],
+  ["Coolmath Games","🧩","https://coolmathgames.com"],
+  ["Chess.com","♟️","https://chess.com"],
+  ["Minecraft","⛏️","https://minecraft.net"],
+  ["Fortnite","🪂","https://fortnite.com"],
+  ["Among Us","🚀","https://innersloth.com/gameAmongUs.php"],
+  ["Slope","⚽","https://poki.com/en/g/slope"]
+];
+
+let currentSearch = "web";
+let currentAddress = "";
+
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav").forEach(n=>n.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelector(`[data-page="${id}"]`).classList.add("active");
+}
+
+document.querySelectorAll(".nav").forEach(button=>{
+  button.addEventListener("click",()=>showPage(button.dataset.page));
+});
+
+function makeCard(item){
+  return `<div class="card" onclick="openLink('${item[3]}')">
+    <div class="emoji">${item[1]}</div>
+    <strong>${item[0]}</strong>
+    <small>${item[2]}</small>
+  </div>`;
+}
+
+function renderApps(){
+  const q=(document.getElementById("appSearch").value||"").toLowerCase();
+  document.getElementById("appGrid").innerHTML=apps
+    .filter(a=>a[0].toLowerCase().includes(q))
+    .map(makeCard).join("");
+}
+
+function renderGames(){
+  document.getElementById("gameGrid").innerHTML=games.map(g=>
+    `<div class="card" onclick="openLink('${g[2]}')">
+      <div class="emoji">${g[1]}</div><strong>${g[0]}</strong>
+      <small>Open game website</small>
+    </div>`).join("");
+}
+
+function renderHome(){
+  document.getElementById("homeApps").innerHTML=apps.slice(0,8).map(makeCard).join("");
+}
+
+function openLink(url){
+  window.open(url,"_blank","noopener,noreferrer");
+}
+
+function setSearch(button,type){
+  currentSearch=type;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  button.classList.add("active");
+}
+
+function search(inputId,type){
+  const q=document.getElementById(inputId).value.trim();
+  if(!q)return;
+  const providers={
+    web:"https://www.google.com/search?q=",
+    images:"https://www.google.com/search?tbm=isch&q=",
+    videos:"https://www.youtube.com/results?search_query=",
+    news:"https://news.google.com/search?q="
+  };
+  openLink((providers[type]||providers.web)+encodeURIComponent(q));
+}
+
+function openSite(){
+  let address=document.getElementById("address").value.trim();
+  if(!address)return;
+  if(!/^https?:\/\//i.test(address))address="https://"+address;
+  try{
+    const parsed=new URL(address);
+    if(!["http:","https:"].includes(parsed.protocol))throw new Error();
+    currentAddress=parsed.href;
+    document.getElementById("address").value=currentAddress;
+    document.getElementById("viewer").src=currentAddress;
+  }catch(e){alert("Please enter a valid website address.");}
+}
+
+function openExternal(){
+  if(currentAddress)openLink(currentAddress);
+}
+
+function newTab(){
+  if(currentAddress)openLink(currentAddress);
+}
+
+function saveNotes(){
+  localStorage.setItem("freedomHubNotes",document.getElementById("notesText").value);
+  document.getElementById("notesStatus").textContent="Saved!";
+}
+
+function loadNotes(){
+  document.getElementById("notesText").value=localStorage.getItem("freedomHubNotes")||"";
+}
+
+function getTasks(){
+  try{return JSON.parse(localStorage.getItem("freedomHubTasks")||"[]");}
+  catch(e){return [];}
+}
+
+function saveTasks(tasks){
+  localStorage.setItem("freedomHubTasks",JSON.stringify(tasks));
+  renderTasks();
+}
+
+function addTask(){
+  const input=document.getElementById("taskInput");
+  const value=input.value.trim();
+  if(!value)return;
+  const tasks=getTasks();
+  tasks.push(value);
+  saveTasks(tasks);
+  input.value="";
+}
+
+function renderTasks(){
+  document.getElementById("taskList").innerHTML=getTasks().map((task,i)=>
+    `<div class="item"><span>${escapeHTML(task)}</span>
+    <button onclick="deleteTask(${i})">Delete</button></div>`).join("");
+}
+
+function deleteTask(index){
+  const tasks=getTasks();
+  tasks.splice(index,1);
+  saveTasks(tasks);
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function calcAdd(value){
+  document.getElementById("calcDisplay").value+=value;
+}
+
+function clearCalc(){
+  document.getElementById("calcDisplay").value="";
+}
+
+function calculate(){
+  const display=document.getElementById("calcDisplay");
+  const expression=display.value;
+  if(!/^[0-9+\-*/().\s]+$/.test(expression)){
+    display.value="Invalid";
+    return;
+  }
+  try{
+    const result=Function('"use strict";return ('+expression+')')();
+    display.value=Number.isFinite(result)?String(result):"Error";
+  }catch(e){display.value="Error";}
+}
+
+document.getElementById("homeSearch").addEventListener("keydown",e=>{
+  if(e.key==="Enter")search("homeSearch","web");
+});
+document.getElementById("searchInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter")search("searchInput",currentSearch);
+});
+document.getElementById("taskInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter")addTask();
+});
+document.getElementById("address").addEventListener("keydown",e=>{
+  if(e.key==="Enter")openSite();
+});
+
+renderApps();
+renderGames();
+renderHome();
+renderTasks();
+loadNotes();
+</script>
+</body>
+</html>
