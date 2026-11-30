@@ -1,0 +1,621 @@
+
+const express = require("express");
+const cheerio = require("cheerio");
+const crypto = require("crypto");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.disable("x-powered-by");
+
+// ===============================
+// SECURITY
+// ===============================
+
+app.use((req, res, next) => {
+  const nonce = crypto.randomBytes(16).toString("base64");
+  res.locals.nonce = nonce;
+
+  res.setHeader("Content-Security-Policy", [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https:",
+    "connect-src 'self'",
+    "frame-src https:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'"
+  ].join("; "));
+
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy",
+    "camera=(), microphone=(), geolocation=(), payment=()"
+  );
+
+  next();
+});
+
+// ===============================
+// SEARCH ENGINE API
+// ===============================
+
+app.get("/api/search", async (req, res) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    const type = String(req.query.type || "web");
+
+    const allowed = ["web", "images", "videos", "news"];
+
+    if (!q || q.length > 300 || !allowed.includes(type)) {
+      return res.status(400).json({
+        error: "Invalid search request."
+      });
+    }
+
+    const params = new URLSearchParams({ q });
+
+    if (type === "images") {
+      params.set("iax", "images");
+      params.set("ia", "images");
+    }
+
+    if (type === "videos") {
+      params.set("iax", "videos");
+      params.set("ia", "videos");
+    }
+
+    if (type === "news") {
+      params.set("iar", "news");
+      params.set("ia", "news");
+    }
+
+    const response = await fetch(
+      "https://html.duckduckgo.com/html/?" + params,
+      {
+        headers: {
+          "User-Agent": "Mozilla/5.0 NovaSearch/1.0"
+        },
+        signal: AbortSignal.timeout(12000)
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Search provider unavailable");
+    }
+
+    const html = await response.text();
+    const $ = cheerio.load(html);
+    const found = [];
+
+    $(".result").each((i, element) => {
+      if (found.length >= 25) return;
+
+      const link = $(element).find(".result__a").first();
+      const title = link.text().trim();
+      let url = link.attr("href");
+
+      const snippet = $(element)
+        .find(".result__snippet")
+        .first()
+        .text()
+        .trim();
+
+      if (!title || !url) return;
+
+      try {
+        const parsed = new URL(url, "https://duckduckgo.com");
+
+        if (!["https:", "http:"].includes(parsed.protocol)) return;
+
+        if (parsed.hostname === "duckduckgo.com") {
+          const redirect = parsed.searchParams.get("uddg");
+
+          if (redirect) {
+            const destination = new URL(redirect);
+
+            if (!["https:", "http:"].includes(destination.protocol)) return;
+
+            url = destination.href;
+          } else {
+            url = parsed.href;
+          }
+        } else {
+          url = parsed.href;
+        }
+      } catch {
+        return;
+      }
+
+      found.push({ title, url, snippet });
+    });
+
+    res.json({
+      query: q,
+      type,
+      results: found
+    });
+
+  } catch (error) {
+    console.error(error.message);
+
+    res.status(502).json({
+      error: "Search temporarily unavailable. Try again."
+    });
+  }
+});
+
+// ===============================
+// NOVA SEARCH HOMEPAGE
+// ===============================
+
+app.get("/", (req, res) => {
+  const nonce = res.locals.nonce;
+
+  res.type("html").send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nova Search</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ background:#101522;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+
+header{
+ height:65px;
+ background:#182134;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:0 22px;
+}
+
+.logo{
+ font-size:25px;
+ font-weight:bold;
+ color:#71a5ff;
+}
+
+.logo span{color:white}
+
+button{
+ cursor:pointer;
+ border:0;
+ border-radius:9px;
+ padding:11px 17px;
+ background:#477ff0;
+ color:white;
+}
+
+button:hover{filter:brightness(1.15)}
+
+#home{
+ text-align:center;
+ padding:75px 15px;
+}
+
+h1{
+ font-size:clamp(45px,8vw,70px);
+ margin:15px;
+}
+
+h1 span{color:#71a5ff}
+
+.subtitle{color:#aab5c9}
+
+.search{
+ max-width:680px;
+ margin:30px auto;
+ display:flex;
+ background:#202b40;
+ border:1px solid #3d4d6b;
+ border-radius:35px;
+ padding:7px;
+}
+
+.search input{
+ flex:1;
+ min-width:0;
+ background:transparent;
+ border:0;
+ outline:0;
+ color:white;
+ font-size:17px;
+ padding:10px;
+}
+
+.tabs,.apps{
+ display:flex;
+ justify-content:center;
+ flex-wrap:wrap;
+ gap:10px;
+ margin:25px auto;
+}
+
+.tabs button,.apps button{
+ background:#202b40;
+ border:1px solid #3d4d6b;
+}
+
+.tabs button.active{background:#477ff0}
+
+#results{
+ display:none;
+ max-width:900px;
+ margin:25px auto;
+ padding:15px;
+}
+
+.result{
+ padding:17px 0;
+ border-bottom:1px solid #34415b;
+}
+
+.result a{
+ font-size:19px;
+ color:#8db5ff;
+ text-decoration:none;
+}
+
+.result a:hover{text-decoration:underline}
+
+.result p{
+ color:#bdc7d8;
+ line-height:1.5;
+}
+
+.result small{
+ color:#7fc69a;
+ display:block;
+ margin-bottom:7px;
+ overflow-wrap:anywhere;
+}
+
+#browserPage{display:none}
+
+.toolbar{
+ background:#182134;
+ padding:10px;
+ display:flex;
+ gap:8px;
+ align-items:center;
+ flex-wrap:wrap;
+}
+
+.toolbar button{background:#34435e}
+
+#address{
+ flex:1;
+ min-width:130px;
+ padding:12px;
+ border-radius:8px;
+ border:1px solid #3d4d6b;
+ background:#202b40;
+ color:white;
+}
+
+#frame{
+ width:100%;
+ height:calc(100vh - 125px);
+ border:0;
+ background:white;
+}
+
+#notice{
+ padding:14px;
+ color:#bdc7d8;
+ font-size:14px;
+ background:#182134;
+}
+
+.empty{
+ color:#aab5c9;
+ text-align:center;
+ padding:30px;
+}
+
+footer{
+ text-align:center;
+ color:#8290a9;
+ padding:30px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">Nova<span>Search</span></div>
+ <button id="homeButton">⌂ Home</button>
+</header>
+
+<section id="home">
+
+ <h1>Nova<span>Search</span></h1>
+ <p class="subtitle">Your internet. Your search engine.</p>
+
+ <form class="search" id="searchForm">
+  <input id="query" placeholder="Search anything..." required>
+  <button type="submit">Search</button>
+ </form>
+
+ <div class="tabs">
+  <button class="active" data-type="web">Web</button>
+  <button data-type="images">Images</button>
+  <button data-type="videos">Videos</button>
+  <button data-type="news">News</button>
+ </div>
+
+ <h3>Explore Apps</h3>
+
+ <div class="apps">
+  <button data-url="https://www.youtube.com/">YouTube</button>
+  <button data-url="https://www.wikipedia.org/">Wikipedia</button>
+  <button data-url="https://www.google.com/maps/">Maps</button>
+  <button data-url="https://www.reddit.com/">Reddit</button>
+  <button data-url="https://www.twitch.tv/">Twitch</button>
+  <button data-url="https://www.spotify.com/">Spotify</button>
+  <button data-url="https://www.roblox.com/">Roblox</button>
+  <button data-url="https://github.com/">GitHub</button>
+ </div>
+
+</section>
+
+<section id="results">
+ <button id="backHome">← Home</button>
+ <h2 id="resultHeading">Search Results</h2>
+ <div id="resultList"></div>
+</section>
+
+<section id="browserPage">
+
+ <div class="toolbar">
+  <button id="back">←</button>
+  <button id="forward">→</button>
+  <button id="browserHome">⌂</button>
+  <button id="refresh">↻</button>
+  <input id="address" placeholder="Enter website address">
+  <button id="navigate">Go</button>
+ </div>
+
+ <div id="notice">
+  <strong>Nova Protected Browser</strong><br>
+  External websites are isolated from Nova's main interface.
+  Some websites do not allow embedded browsing.
+ </div>
+
+ <iframe
+  id="frame"
+  title="Nova Protected Browser"
+  sandbox="allow-forms allow-scripts"
+  referrerpolicy="no-referrer"
+  allow="fullscreen; autoplay; encrypted-media; picture-in-picture">
+ </iframe>
+
+</section>
+
+<footer>Nova Search © 2026</footer>
+
+<script nonce="${nonce}">
+let type="web";
+let historyList=[];
+let historyIndex=-1;
+let currentURL="";
+
+const $ = id => document.getElementById(id);
+
+function show(section){
+ $("home").style.display="none";
+ $("results").style.display="none";
+ $("browserPage").style.display="none";
+ $(section).style.display="block";
+}
+
+document.querySelectorAll(".tabs button").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".tabs button")
+   .forEach(b=>b.classList.remove("active"));
+
+  button.classList.add("active");
+  type=button.dataset.type;
+ });
+});
+
+async function search(q){
+ q=q.trim();
+ if(!q)return;
+
+ show("results");
+
+ $("resultHeading").textContent="Searching for "+q;
+ $("resultList").innerHTML=
+  '<div class="empty">Searching the internet...</div>';
+
+ try{
+  const response=await fetch(
+   "/api/search?q="+encodeURIComponent(q)+
+   "&type="+encodeURIComponent(type)
+  );
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||"Search failed");
+  }
+
+  $("resultList").innerHTML="";
+
+  if(!data.results.length){
+   $("resultList").innerHTML=
+    '<div class="empty">No results found.</div>';
+   return;
+  }
+
+  data.results.forEach(item=>{
+   const card=document.createElement("div");
+   card.className="result";
+
+   const title=document.createElement("a");
+   title.href="#";
+   title.textContent=item.title;
+
+   title.addEventListener("click",e=>{
+    e.preventDefault();
+    openApp(item.url);
+   });
+
+   const url=document.createElement("small");
+   url.textContent=item.url;
+
+   const description=document.createElement("p");
+   description.textContent=item.snippet;
+
+   card.append(url,title,description);
+   $("resultList").appendChild(card);
+  });
+
+  $("resultHeading").textContent="Search results for "+q;
+
+ }catch(error){
+  $("resultList").innerHTML="";
+  const message=document.createElement("div");
+  message.className="empty";
+  message.textContent=error.message;
+  $("resultList").appendChild(message);
+ }
+}
+
+$("searchForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ search($("query").value);
+});
+
+function validURL(value){
+ try{
+  const url=new URL(value);
+
+  if(url.protocol!=="https:")return null;
+  if(!url.hostname.includes("."))return null;
+
+  if(
+   url.hostname==="localhost" ||
+   url.hostname.endsWith(".localhost") ||
+   url.hostname.endsWith(".local")
+  )return null;
+
+  return url.href;
+ }catch{
+  return null;
+ }
+}
+
+function openApp(value){
+ const url=validURL(value);
+
+ if(!url){
+  alert("Please enter a valid public HTTPS website.");
+  return;
+ }
+
+ historyList=historyList.slice(0,historyIndex+1);
+ historyList.push(url);
+ historyIndex++;
+
+ loadPage(url);
+}
+
+function loadPage(url){
+ currentURL=url;
+ $("address").value=url;
+ $("frame").src=url;
+ show("browserPage");
+}
+
+function navigate(){
+ let value=$("address").value.trim();
+
+ if(!/^https:\\/\\//i.test(value)){
+  value="https://"+value;
+ }
+
+ openApp(value);
+}
+
+$("address").addEventListener("keydown",e=>{
+ if(e.key==="Enter")navigate();
+});
+
+function back(){
+ if(historyIndex>0){
+  historyIndex--;
+  loadPage(historyList[historyIndex]);
+ }
+}
+
+function forward(){
+ if(historyIndex<historyList.length-1){
+  historyIndex++;
+  loadPage(historyList[historyIndex]);
+ }
+}
+
+function refresh(){
+ if(currentURL)$("frame").src=currentURL;
+}
+
+function goHome(){
+ $("frame").src="about:blank";
+ currentURL="";
+ show("home");
+}
+
+$("homeButton").addEventListener("click",goHome);
+$("backHome").addEventListener("click",goHome);
+$("browserHome").addEventListener("click",goHome);
+$("back").addEventListener("click",back);
+$("forward").addEventListener("click",forward);
+$("refresh").addEventListener("click",refresh);
+$("navigate").addEventListener("click",navigate);
+
+document.querySelectorAll(".apps button").forEach(button=>{
+ button.addEventListener("click",()=>{
+  openApp(button.dataset.url);
+ });
+});
+
+window.addEventListener("keydown",e=>{
+ if(e.altKey&&e.key==="ArrowLeft")back();
+ if(e.altKey&&e.key==="ArrowRight")forward();
+});
+</script>
+
+</body>
+</html>`);
+});
+
+// ===============================
+// UNKNOWN ROUTES
+// ===============================
+
+app.use((req, res) => {
+  res.redirect("/");
+});
+
+// ===============================
+// START SERVER
+// ===============================
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("Nova Search running on port " + PORT);
+});
