@@ -70,10 +70,20 @@ input:focus,textarea:focus{border-color:var(--accent)}
 .card .emoji{font-size:27px;margin-bottom:10px}
 .card strong{display:block;margin-bottom:6px}
 .card small{color:var(--muted)}
-.viewer{
+.viewer,.game-frame{
   width:100%;height:65vh;border:1px solid var(--border);
   border-radius:13px;background:white
 }
+.game-player{
+  display:none;
+  margin-top:25px;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px;
+}
+.game-player.active{display:block}
+.game-frame{height:70vh;display:block}
 .toolbar{display:flex;gap:8px;margin:15px 0}
 .toolbar input{flex:1}
 textarea{min-height:220px;resize:vertical}
@@ -91,6 +101,8 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
   .nav{white-space:nowrap;width:auto}
   main{padding:16px}
   .searchbox{flex-direction:column}
+  .toolbar{flex-wrap:wrap}
+  .game-frame{height:60vh}
 }
 </style>
 </head>
@@ -167,8 +179,27 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
 <!-- GAMES -->
 <section id="games" class="page">
   <h1>Games</h1>
-  <p class="muted">Open online games and game platforms.</p>
+  <p class="muted">Choose a game. It will load in the player below without opening a separate tab whenever the game website allows embedding.</p>
   <div class="grid" id="gameGrid"></div>
+
+  <div class="game-player" id="gamePlayer">
+    <h2 id="gameTitle">Game</h2>
+    <p class="muted" id="gameStatus">Choose a game to begin.</p>
+    <iframe
+      class="game-frame"
+      id="gameFrame"
+      title="Freedom Hub Game Player"
+      allow="autoplay; fullscreen; gamepad; picture-in-picture"
+      allowfullscreen
+      referrerpolicy="strict-origin-when-cross-origin">
+    </iframe>
+    <div class="toolbar">
+      <button onclick="closeGame()">Close Game</button>
+    </div>
+    <small class="muted">
+      If the game does not load, its website may block being embedded in another website. Freedom Hub cannot override that restriction.
+    </small>
+  </div>
 </section>
 
 <!-- BROWSER -->
@@ -183,7 +214,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
   <iframe class="viewer" id="viewer" title="Website viewer"
     sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-downloads">
   </iframe>
-  <p class="muted">Some websites block being displayed inside another website. If that happens, use the Open in New Tab button.</p>
+  <p class="muted">Some websites block being displayed inside another website.</p>
   <button onclick="openExternal()">Open in New Tab</button>
 </section>
 
@@ -262,14 +293,14 @@ const apps = [
 ];
 
 const games = [
-  ["Roblox","🎮","https://roblox.com"],
-  ["CrazyGames","🕹️","https://crazygames.com"],
+  ["Roblox","🎮","https://www.roblox.com/home"],
+  ["CrazyGames","🕹️","https://www.crazygames.com"],
   ["Poki","🎯","https://poki.com"],
-  ["Coolmath Games","🧩","https://coolmathgames.com"],
-  ["Chess.com","♟️","https://chess.com"],
-  ["Minecraft","⛏️","https://minecraft.net"],
-  ["Fortnite","🪂","https://fortnite.com"],
-  ["Among Us","🚀","https://innersloth.com/gameAmongUs.php"],
+  ["Coolmath Games","🧩","https://www.coolmathgames.com"],
+  ["Chess.com","♟️","https://www.chess.com/play"],
+  ["Minecraft","⛏️","https://www.minecraft.net"],
+  ["Fortnite","🪂","https://www.fortnite.com"],
+  ["Among Us","🚀","https://www.innersloth.com/games/among-us/"],
   ["Slope","⚽","https://poki.com/en/g/slope"]
 ];
 
@@ -303,11 +334,41 @@ function renderApps(){
 }
 
 function renderGames(){
-  document.getElementById("gameGrid").innerHTML=games.map(g=>
-    `<div class="card" onclick="openLink('${g[2]}')">
-      <div class="emoji">${g[1]}</div><strong>${g[0]}</strong>
-      <small>Open game website</small>
+  document.getElementById("gameGrid").innerHTML=games.map((g,i)=>
+    `<div class="card" onclick="loadGame(${i})">
+      <div class="emoji">${g[1]}</div>
+      <strong>${g[0]}</strong>
+      <small>Play inside Freedom Hub</small>
     </div>`).join("");
+}
+
+function loadGame(index){
+  const game=games[index];
+  if(!game)return;
+
+  const player=document.getElementById("gamePlayer");
+  const frame=document.getElementById("gameFrame");
+  const status=document.getElementById("gameStatus");
+
+  document.getElementById("gameTitle").textContent=game[0];
+  status.textContent="Loading "+game[0]+" inside Freedom Hub...";
+  player.classList.add("active");
+
+  frame.onload=function(){
+    status.textContent=game[0]+" has loaded in the player, if the website permits embedding.";
+  };
+
+  frame.src="about:blank";
+  frame.src=game[2];
+
+  player.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function closeGame(){
+  const frame=document.getElementById("gameFrame");
+  frame.src="about:blank";
+  document.getElementById("gamePlayer").classList.remove("active");
+  document.getElementById("gameStatus").textContent="Choose a game to begin.";
 }
 
 function renderHome(){
@@ -327,26 +388,33 @@ function setSearch(button,type){
 function search(inputId,type){
   const q=document.getElementById(inputId).value.trim();
   if(!q)return;
+
   const providers={
     web:"https://www.google.com/search?q=",
     images:"https://www.google.com/search?tbm=isch&q=",
     videos:"https://www.youtube.com/results?search_query=",
     news:"https://news.google.com/search?q="
   };
+
   openLink((providers[type]||providers.web)+encodeURIComponent(q));
 }
 
 function openSite(){
   let address=document.getElementById("address").value.trim();
   if(!address)return;
+
   if(!/^https?:\/\//i.test(address))address="https://"+address;
+
   try{
     const parsed=new URL(address);
     if(!["http:","https:"].includes(parsed.protocol))throw new Error();
+
     currentAddress=parsed.href;
     document.getElementById("address").value=currentAddress;
     document.getElementById("viewer").src=currentAddress;
-  }catch(e){alert("Please enter a valid website address.");}
+  }catch(e){
+    alert("Please enter a valid website address.");
+  }
 }
 
 function openExternal(){
@@ -363,12 +431,16 @@ function saveNotes(){
 }
 
 function loadNotes(){
-  document.getElementById("notesText").value=localStorage.getItem("freedomHubNotes")||"";
+  document.getElementById("notesText").value=
+    localStorage.getItem("freedomHubNotes")||"";
 }
 
 function getTasks(){
-  try{return JSON.parse(localStorage.getItem("freedomHubTasks")||"[]");}
-  catch(e){return [];}
+  try{
+    return JSON.parse(localStorage.getItem("freedomHubTasks")||"[]");
+  }catch(e){
+    return [];
+  }
 }
 
 function saveTasks(tasks){
@@ -380,6 +452,7 @@ function addTask(){
   const input=document.getElementById("taskInput");
   const value=input.value.trim();
   if(!value)return;
+
   const tasks=getTasks();
   tasks.push(value);
   saveTasks(tasks);
@@ -388,8 +461,10 @@ function addTask(){
 
 function renderTasks(){
   document.getElementById("taskList").innerHTML=getTasks().map((task,i)=>
-    `<div class="item"><span>${escapeHTML(task)}</span>
-    <button onclick="deleteTask(${i})">Delete</button></div>`).join("");
+    `<div class="item">
+      <span>${escapeHTML(task)}</span>
+      <button onclick="deleteTask(${i})">Delete</button>
+    </div>`).join("");
 }
 
 function deleteTask(index){
@@ -400,7 +475,11 @@ function deleteTask(index){
 
 function escapeHTML(value){
   return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
   }[c]));
 }
 
@@ -415,25 +494,32 @@ function clearCalc(){
 function calculate(){
   const display=document.getElementById("calcDisplay");
   const expression=display.value;
+
   if(!/^[0-9+\-*/().\s]+$/.test(expression)){
     display.value="Invalid";
     return;
   }
+
   try{
     const result=Function('"use strict";return ('+expression+')')();
     display.value=Number.isFinite(result)?String(result):"Error";
-  }catch(e){display.value="Error";}
+  }catch(e){
+    display.value="Error";
+  }
 }
 
 document.getElementById("homeSearch").addEventListener("keydown",e=>{
   if(e.key==="Enter")search("homeSearch","web");
 });
+
 document.getElementById("searchInput").addEventListener("keydown",e=>{
   if(e.key==="Enter")search("searchInput",currentSearch);
 });
+
 document.getElementById("taskInput").addEventListener("keydown",e=>{
   if(e.key==="Enter")addTask();
 });
+
 document.getElementById("address").addEventListener("keydown",e=>{
   if(e.key==="Enter")openSite();
 });
